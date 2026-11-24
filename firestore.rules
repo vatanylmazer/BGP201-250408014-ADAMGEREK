@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Kullanıcı profilleri
+    match /users/{userId} {
+      // Oturum açmış her kullanıcı profil bilgilerini görebilir (maç ilanı sahibini tanımak için)
+      allow read: if request.auth != null;
+      // Kullanıcı yalnızca kendi profilini oluşturabilir ve güncelleyebilir
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+      // Profil silme izni kapalıdır
+      allow delete: if false;
+    }
+    
+    // Halı saha maç ilanları
+    match /matches/{matchId} {
+      // Herkes veya oturum açmış kullanıcılar maç ilanlarını listeleyebilir ve detayını okuyabilir
+      allow read: if true;
+      
+      // Yalnızca oturum açmış kullanıcılar ilan açabilir ve ilanın sahibi kendisi olmalıdır
+      allow create: if request.auth != null 
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.pitchName is string
+                    && request.resource.data.neededPlayers is int
+                    && request.resource.data.neededPlayers > 0;
+      
+      // Yalnızca ilanı oluşturan kullanıcı kendi ilanını güncelleyebilir veya iptal edebilir
+      allow update: if request.auth != null 
+                    && resource.data.ownerId == request.auth.uid;
+      
+      // Yalnızca ilanı oluşturan kullanıcı kendi ilanını silebilir
+      allow delete: if request.auth != null 
+                    && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
