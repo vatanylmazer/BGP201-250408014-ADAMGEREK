@@ -8,10 +8,10 @@
 
 | Alan | Bilgi |
 | :--- | :--- |
-| **Öğrenci Adı Soyadı** | [Adınızı ve Soyadınızı Buraya Yazın] |
-| **Öğrenci Numarası** | [Öğrenci Numaranızı Buraya Yazın] |
-| **Üniversite** | [Üniversitenizin Adını Yazın] |
-| **Bölüm / Program** | Bilgisayar Programcılığı / Bilgisayar Mühendisliği |
+| **Öğrenci Adı Soyadı** | Vatan Yılmazer |
+| **Öğrenci Numarası** | 250408014 |
+| **Üniversite** | Ostim Teknik Üniversitesi |
+| **Bölüm / Program** | Bilgisayar Programcılığı |
 | **Dersin Adı** | Mobil Programlama (BGP201) |
 | **Dönem** | 2026-2027 Güz / Bahar Dönemi |
 | **GitHub Depo Adı** | `BGP201-OgrenciNo-ADAMGEREK` |
