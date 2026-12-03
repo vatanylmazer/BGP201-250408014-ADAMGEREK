@@ -14,7 +14,7 @@
 | **Bölüm / Program** | Bilgisayar Programcılığı |
 | **Dersin Adı** | Mobil Programlama (BGP201) |
 | **Dönem** | 2026-2027 Güz / Bahar Dönemi |
-| **GitHub Depo Adı** | `BGP201-OgrenciNo-ADAMGEREK` |
+| **GitHub Depo Adı** | `BGP201-250408014-ADAMGEREK` |
 
 ---
 

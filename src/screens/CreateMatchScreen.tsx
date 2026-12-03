@@ -20,7 +20,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../context/AuthContext';
 import { useHolidays } from '../hooks/useHolidays';
-import { checkDateIsHoliday } from '../services/holidaysApi';
+import {
+  checkDateIsHoliday,
+  formatHolidayDateTR,
+  translateHolidayNameTR,
+} from '../services/holidaysApi';
 import { createMatchListing, updateMatchListing } from '../services/matchService';
 import { PositionType, POSITIONS_LIST, TURKISH_DISTRICTS_POPULAR, Holiday } from '../types';
 import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES, SHADOWS } from '../constants/theme';
@@ -179,9 +183,9 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.holidayAlertTitle}>Resmi Tatil Bilgilendirmesi</Text>
             </View>
             <Text style={styles.holidayAlertText}>
-              Seçtiğiniz maç tarihi ({matchedHoliday.date}) Türkiye'de{' '}
+              Seçtiğiniz maç tarihi ({formatHolidayDateTR(matchedHoliday.date)}) Türkiye'de{' '}
               <Text style={{ fontWeight: '700', color: COLORS.secondary }}>
-                "{matchedHoliday.name}"
+                "{translateHolidayNameTR(matchedHoliday.name)}"
               </Text>{' '}
               resmi tatil gününe denk gelmektedir. Halı sahaların yoğun olabileceğini unutmayın. Maçınızı oluşturabilirsiniz.
             </Text>

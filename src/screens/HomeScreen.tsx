@@ -24,6 +24,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { useAuth } from '../context/AuthContext';
 import { useHolidays } from '../hooks/useHolidays';
+import {
+  formatHolidayDateTR,
+  translateHolidayNameTR,
+  translateHolidayTypeTR,
+} from '../services/holidaysApi';
 import { subscribeToAllMatches } from '../services/matchService';
 import {
   MatchListing,
@@ -127,8 +132,13 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const { user } = useAuth();
 
   // Nager.Date API v4 Tatil Hook'u
-  const { upcomingHolidays, isLoading: holidaysLoading, error: holidaysError, refresh: refreshHolidays } =
-    useHolidays();
+  const {
+    upcomingHolidays,
+    isLoading: holidaysLoading,
+    error: holidaysError,
+    refresh: refreshHolidays,
+    testApiError,
+  } = useHolidays();
 
   const [matches, setMatches] = useState<MatchListing[]>([]);
   const [isMatchesLoading, setIsMatchesLoading] = useState(true);
@@ -172,10 +182,11 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    refreshHolidays();
-    setTimeout(() => {
+    try {
+      await refreshHolidays();
+    } finally {
       setRefreshing(false);
-    }, 1000);
+    }
   };
 
   // İlanları Arama Metni, İlçe ve Mevkiye Göre Filtrele
@@ -276,40 +287,68 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
               <Ionicons name="calendar-sharp" size={18} color={COLORS.secondary} />
               <Text style={styles.holidaysTitle}>Yaklaşan Türkiye Resmi Tatilleri</Text>
             </View>
-            {holidaysLoading ? (
-              <ActivityIndicator size="small" color={COLORS.secondary} />
-            ) : (
-              <TouchableOpacity onPress={() => refreshHolidays()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="refresh-outline" size={18} color={COLORS.textSecondary} />
-              </TouchableOpacity>
-            )}
+            {!holidaysLoading ? (
+              <View style={styles.holidaysHeaderActions}>
+                <TouchableOpacity
+                  onPress={() => testApiError()}
+                  style={styles.errorTestChip}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="cloud-offline-outline" size={14} color={COLORS.warning} />
+                  <Text style={styles.errorTestChipText}>Hata Testi</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => refreshHolidays()}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Ionicons name="refresh-outline" size={18} color={COLORS.textSecondary} />
+                </TouchableOpacity>
+              </View>
+            ) : null}
           </View>
 
-          {holidaysError ? (
-            <View style={styles.holidayErrorRow}>
-              <Ionicons name="warning-outline" size={16} color={COLORS.warning} />
-              <Text style={styles.holidayErrorText}>Tatil verisi alınamadı: {holidaysError}</Text>
-              <TouchableOpacity onPress={() => refreshHolidays()} style={styles.retryButton}>
+          {holidaysLoading ? (
+            <View style={styles.holidayLoadingRow}>
+              <ActivityIndicator size="small" color={COLORS.secondary} />
+              <Text style={styles.holidayLoadingText}>
+                Resmi tatil verileri API&apos;den yükleniyor...
+              </Text>
+            </View>
+          ) : holidaysError ? (
+            <View style={styles.holidayErrorBox}>
+              <View style={styles.holidayErrorRow}>
+                <Ionicons name="warning-outline" size={18} color={COLORS.warning} />
+                <Text style={styles.holidayErrorText}>{holidaysError}</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => refreshHolidays()}
+                style={styles.retryButton}
+              >
+                <Ionicons name="reload-outline" size={15} color={COLORS.background} />
                 <Text style={styles.retryButtonText}>Yeniden Dene</Text>
               </TouchableOpacity>
             </View>
           ) : upcomingHolidays.length > 0 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.holidaysScroll}>
-              {upcomingHolidays.slice(0, 4).map((item, index) => (
+              {upcomingHolidays.slice(0, 6).map((item, index) => (
                 <View key={`${item.date}-${index}`} style={styles.holidayChip}>
-                  <View style={styles.holidayDateBadge}>
-                    <Text style={styles.holidayDateText}>
-                      {item.date.slice(8, 10)}/{item.date.slice(5, 7)}
+                  <View style={styles.holidayChipTopRow}>
+                    <View style={styles.holidayDateBadge}>
+                      <Text style={styles.holidayDateText}>{formatHolidayDateTR(item.date)}</Text>
+                    </View>
+                    <Text style={styles.holidayTypeBadge}>
+                      {translateHolidayTypeTR(item.nationalHoliday, item.holidayTypes)}
                     </Text>
                   </View>
-                  <Text style={styles.holidayName} numberOfLines={1}>
-                    {item.name}
+                  <Text style={styles.holidayName} numberOfLines={2}>
+                    {translateHolidayNameTR(item.name)}
                   </Text>
                 </View>
               ))}
             </ScrollView>
           ) : (
-            <Text style={styles.noHolidaysText}>Bu yıl için yaklaşan başka resmi tatil bulunmuyor.</Text>
+            <Text style={styles.noHolidaysText}>Yaklaşan resmi tatil bilgisi bulunamadı.</Text>
           )}
         </View>
 
@@ -522,6 +561,28 @@ const styles = StyleSheet.create({
   holidaysTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+  },
+  holidaysHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  errorTestChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceLight,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BORDER_RADIUS.xs,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.35)',
+  },
+  errorTestChipText: {
+    color: COLORS.warning,
+    fontSize: 10,
+    fontWeight: '600',
+    marginLeft: 4,
   },
   holidaysTitle: {
     color: COLORS.secondary,
@@ -534,16 +595,32 @@ const styles = StyleSheet.create({
   holidaysScroll: {
     marginTop: SPACING.xs,
   },
-  holidayChip: {
+  holidayLoadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  holidayLoadingText: {
+    color: COLORS.textSecondary,
+    fontSize: FONT_SIZES.xs,
+    marginLeft: 8,
+  },
+  holidayChip: {
     backgroundColor: COLORS.surfaceLight,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: BORDER_RADIUS.sm,
     marginRight: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
+    minWidth: 165,
+    maxWidth: 210,
+  },
+  holidayChipTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   holidayDateBadge: {
     backgroundColor: COLORS.secondaryAlpha,
@@ -557,21 +634,33 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
+  holidayTypeBadge: {
+    color: COLORS.primary,
+    fontSize: 10,
+    fontWeight: '600',
+  },
   holidayName: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.xs,
-    fontWeight: '500',
-    maxWidth: 140,
+    fontWeight: '600',
   },
   noHolidaysText: {
     color: COLORS.textMuted,
     fontSize: FONT_SIZES.xs,
     fontStyle: 'italic',
   },
+  holidayErrorBox: {
+    marginTop: 4,
+    backgroundColor: COLORS.dangerAlpha,
+    borderRadius: BORDER_RADIUS.sm,
+    padding: SPACING.sm,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+  },
   holidayErrorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 4,
+    marginBottom: SPACING.xs,
   },
   holidayErrorText: {
     color: COLORS.warning,
@@ -580,15 +669,20 @@ const styles = StyleSheet.create({
     marginLeft: 6,
   },
   retryButton: {
-    backgroundColor: COLORS.surfaceLight,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: BORDER_RADIUS.xs,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: BORDER_RADIUS.sm,
+    marginTop: 4,
   },
   retryButtonText: {
-    color: COLORS.primary,
-    fontSize: 10,
+    color: COLORS.background,
+    fontSize: 12,
     fontWeight: '700',
+    marginLeft: 6,
   },
   searchBarContainer: {
     flexDirection: 'row',
