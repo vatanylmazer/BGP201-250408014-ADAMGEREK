@@ -4,7 +4,7 @@
  * Nager.Date API tatil uyarısı, form doğrulama, yükleniyor durumu ve Firestore kaydı.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,9 @@ import {
   Platform,
   TouchableOpacity,
   Alert,
+  TextInput,
 } from 'react-native';
+import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../navigation/types';
@@ -28,9 +30,13 @@ import {
 import { createMatchListing, updateMatchListing } from '../services/matchService';
 import { PositionType, POSITIONS_LIST, TURKISH_DISTRICTS_POPULAR, Holiday } from '../types';
 import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES, SHADOWS } from '../constants/theme';
-import CustomInput from '../components/CustomInput';
+import CustomInput, { CustomInputRef } from '../components/CustomInput';
 import CustomButton from '../components/CustomButton';
-import { validateMatchForm, formatTurkishDateTime } from '../utils/validation';
+import {
+  validateMatchFields,
+  MatchFieldErrors,
+  formatTurkishDateTime,
+} from '../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateMatch'>;
 
@@ -61,6 +67,25 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [matchedHoliday, setMatchedHoliday] = useState<Holiday | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<MatchFieldErrors>({});
+  const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
+
+  // Klavye ve odak yönetimi (inputlar arası Next tuşuyla geçiş)
+  const cityInputRef = useRef<CustomInputRef>(null);
+  const districtInputRef = useRef<CustomInputRef>(null);
+  const addressInputRef = useRef<CustomInputRef>(null);
+  const playersInputRef = useRef<CustomInputRef>(null);
+  const priceInputRef = useRef<CustomInputRef>(null);
+  const descriptionInputRef = useRef<CustomInputRef>(null);
+
+  const clearFieldError = (field: keyof MatchFieldErrors) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   // Seçilen maç tarihinin resmi tatil olup olmadığını kontrol et
   useEffect(() => {
@@ -84,14 +109,37 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
     setMatchDate(d);
   };
 
+  // Mobil Tarih/Saat Seçici Değişim İşleyicisi
+  const handleDateTimeChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setPickerMode(null);
+    }
+    if (event.type === 'dismissed' || !selectedDate) {
+      return;
+    }
+
+    const updated = new Date(matchDate);
+    if (pickerMode === 'date') {
+      updated.setFullYear(
+        selectedDate.getFullYear(),
+        selectedDate.getMonth(),
+        selectedDate.getDate()
+      );
+    } else if (pickerMode === 'time') {
+      updated.setHours(selectedDate.getHours(), selectedDate.getMinutes(), 0, 0);
+    }
+    setMatchDate(updated);
+    clearFieldError('matchDateTime');
+  };
+
   const handleSubmit = async () => {
     if (!user) {
       Alert.alert('Yetkilendirme Hatası', 'İlan oluşturmak için oturum açmalısınız.');
       return;
     }
 
-    // Doğrulama
-    const validation = validateMatchForm({
+    // Alan bazlı form doğrulama
+    const validation = validateMatchFields({
       pitchName,
       city,
       district,
@@ -100,8 +148,10 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
       pricePerPerson,
     });
 
+    setFieldErrors(validation.errors);
+
     if (!validation.isValid) {
-      Alert.alert('Eksik / Hatalı Bilgi', validation.message || 'Lütfen formu kontrol edin.');
+      Alert.alert('Eksik / Hatalı Bilgi', validation.firstMessage || 'Lütfen formu kontrol edin.');
       return;
     }
 
@@ -200,29 +250,49 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
             label="Halı Saha Adı"
             placeholder="ör. Kadıköy Moda Halı Saha"
             value={pitchName}
-            onChangeText={setPitchName}
+            onChangeText={(text) => {
+              setPitchName(text);
+              clearFieldError('pitchName');
+            }}
             leftIcon="football-outline"
+            error={fieldErrors.pitchName}
+            returnKeyType="next"
+            onSubmitEditing={() => cityInputRef.current?.focus()}
             required
           />
 
           <View style={styles.rowTwoCols}>
             <View style={{ flex: 1, marginRight: SPACING.sm }}>
               <CustomInput
+                ref={cityInputRef}
                 label="İl"
                 placeholder="İstanbul"
                 value={city}
-                onChangeText={setCity}
+                onChangeText={(text) => {
+                  setCity(text);
+                  clearFieldError('city');
+                }}
                 leftIcon="business-outline"
+                error={fieldErrors.city}
+                returnKeyType="next"
+                onSubmitEditing={() => districtInputRef.current?.focus()}
                 required
               />
             </View>
             <View style={{ flex: 1 }}>
               <CustomInput
+                ref={districtInputRef}
                 label="İlçe"
                 placeholder="Kadıköy"
                 value={district}
-                onChangeText={setDistrict}
+                onChangeText={(text) => {
+                  setDistrict(text);
+                  clearFieldError('district');
+                }}
                 leftIcon="location-outline"
+                error={fieldErrors.district}
+                returnKeyType="next"
+                onSubmitEditing={() => addressInputRef.current?.focus()}
                 required
               />
             </View>
@@ -245,11 +315,14 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
           </ScrollView>
 
           <CustomInput
+            ref={addressInputRef}
             label="Saha Adresi (İsteğe Bağlı)"
             placeholder="Açık adres veya tarif..."
             value={address}
             onChangeText={setAddress}
             leftIcon="navigate-outline"
+            returnKeyType="next"
+            onSubmitEditing={() => playersInputRef.current?.focus()}
           />
         </View>
 
@@ -267,6 +340,51 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.selectedTimeText}>{formattedTime}</Text>
             </View>
           </View>
+
+          {fieldErrors.matchDateTime ? (
+            <Text style={styles.dateErrorText}>{fieldErrors.matchDateTime}</Text>
+          ) : null}
+
+          {/* Mobil Tarih & Saat Seçici Butonları */}
+          <View style={styles.pickerTriggerRow}>
+            <TouchableOpacity
+              style={styles.pickerTriggerBtn}
+              onPress={() => setPickerMode('date')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="calendar" size={16} color={COLORS.primary} />
+              <Text style={styles.pickerTriggerText}>Takvimden Tarih Seç</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.pickerTriggerBtn}
+              onPress={() => setPickerMode('time')}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="time" size={16} color={COLORS.secondary} />
+              <Text style={styles.pickerTriggerText}>Saatten Saat Seç</Text>
+            </TouchableOpacity>
+          </View>
+
+          {pickerMode ? (
+            <View style={styles.nativePickerWrapper}>
+              <DateTimePicker
+                value={matchDate}
+                mode={pickerMode}
+                is24Hour
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                minimumDate={new Date()}
+                onChange={handleDateTimeChange}
+              />
+              {Platform.OS === 'ios' ? (
+                <TouchableOpacity
+                  style={styles.iosPickerDoneBtn}
+                  onPress={() => setPickerMode(null)}
+                >
+                  <Text style={styles.iosPickerDoneText}>Tamam</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* Hızlı Gün Seçimi */}
           <Text style={styles.quickLabel}>Tarih Seç:</Text>
@@ -336,35 +454,51 @@ export const CreateMatchScreen: React.FC<Props> = ({ route, navigation }) => {
           <View style={styles.rowTwoCols}>
             <View style={{ flex: 1, marginRight: SPACING.sm }}>
               <CustomInput
+                ref={playersInputRef}
                 label="Eksik Oyuncu Sayısı"
                 placeholder="1"
                 value={neededPlayers}
-                onChangeText={setNeededPlayers}
+                onChangeText={(text) => {
+                  setNeededPlayers(text);
+                  clearFieldError('neededPlayers');
+                }}
                 keyboardType="numeric"
                 leftIcon="person-add-outline"
+                error={fieldErrors.neededPlayers}
+                returnKeyType="next"
+                onSubmitEditing={() => priceInputRef.current?.focus()}
                 required
               />
             </View>
             <View style={{ flex: 1 }}>
               <CustomInput
+                ref={priceInputRef}
                 label="Kişi Başı Ücret (TL)"
                 placeholder="150"
                 value={pricePerPerson}
-                onChangeText={setPricePerPerson}
+                onChangeText={(text) => {
+                  setPricePerPerson(text);
+                  clearFieldError('pricePerPerson');
+                }}
                 keyboardType="numeric"
                 leftIcon="cash-outline"
+                error={fieldErrors.pricePerPerson}
+                returnKeyType="next"
+                onSubmitEditing={() => descriptionInputRef.current?.focus()}
                 required
               />
             </View>
           </View>
 
           <CustomInput
+            ref={descriptionInputRef}
             label="Açıklama (İsteğe Bağlı)"
             placeholder="Takımın seviyesi, saha tipi veya maçla ilgili detaylar..."
             value={description}
             onChangeText={setDescription}
             multiline
             numberOfLines={3}
+            returnKeyType="done"
           />
         </View>
 
@@ -532,6 +666,55 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     fontWeight: '700',
     marginLeft: 8,
+  },
+  dateErrorText: {
+    color: COLORS.danger,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '600',
+    marginBottom: SPACING.sm,
+  },
+  pickerTriggerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+    gap: SPACING.sm,
+  },
+  pickerTriggerBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    borderRadius: BORDER_RADIUS.sm,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.sm,
+  },
+  pickerTriggerText: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '600',
+    marginLeft: 6,
+  },
+  nativePickerWrapper: {
+    marginBottom: SPACING.md,
+    backgroundColor: COLORS.surfaceInput,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+  },
+  iosPickerDoneBtn: {
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: BORDER_RADIUS.sm,
+    marginTop: SPACING.xs,
+  },
+  iosPickerDoneText: {
+    color: COLORS.background,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
   },
   quickDayRow: {
     flexDirection: 'row',

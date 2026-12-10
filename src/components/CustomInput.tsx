@@ -3,7 +3,7 @@
  * Şifre gizle/göster, hata mesajı ve ikon desteği
  */
 
-import React, { useState } from 'react';
+import React, { useState, forwardRef } from 'react';
 import {
   View,
   TextInput,
@@ -24,15 +24,21 @@ interface CustomInputProps extends TextInputProps {
   required?: boolean;
 }
 
-export const CustomInput: React.FC<CustomInputProps> = ({
-  label,
-  error,
-  leftIcon,
-  secureTextEntry,
-  containerStyle,
-  required,
-  ...rest
-}) => {
+export type CustomInputRef = React.ComponentRef<typeof TextInput>;
+
+export const CustomInput = forwardRef<CustomInputRef, CustomInputProps>(
+  (
+    {
+      label,
+      error,
+      leftIcon,
+      secureTextEntry,
+      containerStyle,
+      required,
+      ...rest
+    },
+    ref
+  ) => {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
@@ -65,6 +71,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
         ) : null}
 
         <TextInput
+          ref={ref}
           placeholderTextColor={COLORS.textMuted}
           style={[styles.textInput, rest.multiline && styles.textInputMultiline]}
           onFocus={() => setIsFocused(true)}
@@ -91,7 +98,9 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>
   );
-};
+});
+
+CustomInput.displayName = 'CustomInput';
 
 const styles = StyleSheet.create({
   container: {

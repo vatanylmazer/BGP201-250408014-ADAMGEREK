@@ -57,6 +57,59 @@ export const validateRegisterForm = (
   return { isValid: true };
 };
 
+export interface MatchFieldErrors {
+  pitchName?: string;
+  city?: string;
+  district?: string;
+  matchDateTime?: string;
+  neededPlayers?: string;
+  pricePerPerson?: string;
+}
+
+// Alan bazlı maç ilanı doğrulama (satır içi hata gösterimi için)
+export const validateMatchFields = (params: {
+  pitchName: string;
+  city: string;
+  district: string;
+  matchDateTime: Date;
+  neededPlayers: string;
+  pricePerPerson: string;
+}): { isValid: boolean; errors: MatchFieldErrors; firstMessage?: string } => {
+  const errors: MatchFieldErrors = {};
+
+  if (!params.pitchName || params.pitchName.trim().length < 2) {
+    errors.pitchName = 'Lütfen geçerli bir halı saha adı girin (en az 2 karakter).';
+  }
+  if (!params.city || params.city.trim() === '') {
+    errors.city = 'Lütfen il bilgisini girin.';
+  }
+  if (!params.district || params.district.trim() === '') {
+    errors.district = 'Lütfen ilçe bilgisini girin.';
+  }
+
+  const now = new Date();
+  if (params.matchDateTime.getTime() < now.getTime() - 10 * 60 * 1000) {
+    errors.matchDateTime = 'Maç tarihi geçmiş bir tarih veya saat olamaz.';
+  }
+
+  const playersCount = parseInt(params.neededPlayers, 10);
+  if (isNaN(playersCount) || playersCount <= 0 || playersCount > 22) {
+    errors.neededPlayers = 'Eksik oyuncu sayısı 1 ile 22 arasında olmalıdır.';
+  }
+
+  const price = parseFloat(params.pricePerPerson);
+  if (isNaN(price) || price < 0) {
+    errors.pricePerPerson = 'Ücret negatif olamaz (ücretsiz için 0 yazın).';
+  }
+
+  const firstMessage = Object.values(errors).find((msg) => Boolean(msg));
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors,
+    firstMessage,
+  };
+};
+
 // Maç İlanı Form Doğrulama
 export const validateMatchForm = (params: {
   pitchName: string;
