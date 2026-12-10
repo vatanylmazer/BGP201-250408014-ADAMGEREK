@@ -10,6 +10,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  SectionList,
   TextInput,
   TouchableOpacity,
   RefreshControl,
@@ -63,7 +64,7 @@ const DEMO_FALLBACK_MATCHES: MatchListing[] = [
     city: 'İstanbul',
     district: 'Kadıköy',
     address: 'Caferağa Mah. Şair Nefi Sok. No:12',
-    matchDateTime: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+    matchDateTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
     position: 'Kaleci',
     neededPlayers: 1,
     pricePerPerson: 180,
@@ -81,7 +82,7 @@ const DEMO_FALLBACK_MATCHES: MatchListing[] = [
     city: 'İstanbul',
     district: 'Beşiktaş',
     address: 'Hakkı Yeten Cad. Fulya',
-    matchDateTime: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+    matchDateTime: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(),
     position: 'Defans',
     neededPlayers: 2,
     pricePerPerson: 220,
@@ -148,6 +149,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPosition, setSelectedPosition] = useState<PositionType | 'Tümü'>('Tümü');
   const [selectedDistrict, setSelectedDistrict] = useState<string>('Tümü');
+  const [listMode, setListMode] = useState<'flat' | 'section'>('flat');
 
   // Gerçek zamanlı Firestore aboneliği
   useEffect(() => {
@@ -156,7 +158,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
     if (isFirebaseConfigured) {
       const unsubscribe = subscribeToAllMatches(
         (fetchedMatches) => {
-          setMatches(fetchedMatches);
+          setMatches(fetchedMatches.length > 0 ? fetchedMatches : DEMO_FALLBACK_MATCHES);
           setIsMatchesLoading(false);
           setRefreshing(false);
         },
@@ -224,6 +226,57 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       return true;
     });
   }, [matches, searchQuery, selectedPosition, selectedDistrict]);
+
+  // İlanlardan gelen ilçeleri popüler ilçe listesiyle dinamik birleştir
+  const availableDistricts = useMemo(() => {
+    const base = [...TURKISH_DISTRICTS_POPULAR] as string[];
+    const seen = new Set(base.map((d) => d.toLowerCase()));
+    matches.forEach((m) => {
+      const dist = m.district?.trim();
+      if (dist && !seen.has(dist.toLowerCase())) {
+        seen.add(dist.toLowerCase());
+        base.push(dist);
+      }
+    });
+    return base;
+  }, [matches]);
+
+  // Bonus (SectionList): İlanları maç tarihine göre grupla
+  const groupedSections = useMemo(() => {
+    const groups: Record<string, { title: string; data: MatchListing[] }> = {};
+    const today = new Date();
+    const tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    const todayKey = today.toISOString().slice(0, 10);
+    const tomorrowKey = tomorrow.toISOString().slice(0, 10);
+
+    filteredMatches.forEach((match) => {
+      const d = new Date(match.matchDateTime);
+      const dateKey = isNaN(d.getTime()) ? 'other' : d.toISOString().slice(0, 10);
+
+      let title = 'Diğer Tarihler';
+      if (dateKey === todayKey) {
+        title = 'Bugün';
+      } else if (dateKey === tomorrowKey) {
+        title = 'Yarın';
+      } else if (!isNaN(d.getTime())) {
+        title = d.toLocaleDateString('tr-TR', {
+          day: 'numeric',
+          month: 'long',
+          weekday: 'long',
+        });
+      }
+
+      if (!groups[dateKey]) {
+        groups[dateKey] = { title, data: [] };
+      }
+      groups[dateKey].data.push(match);
+    });
+
+    return Object.entries(groups)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, group]) => group);
+  }, [filteredMatches]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' || selectedPosition !== 'Tümü' || selectedDistrict !== 'Tümü';
@@ -373,7 +426,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.districtSection}>
           <Text style={styles.filterSectionTitle}>İlçe Filtresi:</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.districtScroll}>
-            {TURKISH_DISTRICTS_POPULAR.map((district) => {
+            {availableDistricts.map((district) => {
               const isSelected = selectedDistrict === district;
               return (
                 <TouchableOpacity
@@ -414,52 +467,102 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
         ) : null}
 
         <View style={styles.listHeaderTitleRow}>
-          <Text style={styles.listSectionTitle}>Mevcut Halı Saha İlanları</Text>
-          <Text style={styles.listCountBadge}>{filteredMatches.length} Maç</Text>
+          <View style={styles.listTitleWithCount}>
+            <Text style={styles.listSectionTitle}>Mevcut Halı Saha İlanları</Text>
+            <Text style={styles.listCountBadge}>{filteredMatches.length} Maç</Text>
+          </View>
+
+          <View style={styles.viewModeToggle}>
+            <TouchableOpacity
+              style={[styles.viewModeBtn, listMode === 'flat' && styles.viewModeBtnActive]}
+              onPress={() => setListMode('flat')}
+            >
+              <Text style={[styles.viewModeText, listMode === 'flat' && styles.viewModeTextActive]}>
+                Liste
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.viewModeBtn, listMode === 'section' && styles.viewModeBtnActive]}
+              onPress={() => setListMode('section')}
+            >
+              <Text
+                style={[styles.viewModeText, listMode === 'section' && styles.viewModeTextActive]}
+              >
+                Gruplu
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     );
   };
 
+  const emptyComponent = isMatchesLoading ? (
+    <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
+  ) : (
+    <EmptyState
+      icon="search-outline"
+      title="Eşleşen İlan Bulunamadı"
+      message={
+        hasActiveFilters
+          ? 'Seçtiğiniz ilçe veya mevki filtresine uygun açık halı saha maçı bulunmuyor. Filtreleri temizleyip tekrar deneyebilirsiniz.'
+          : 'Henüz açık bir halı saha ilanı bulunmuyor. İlk ilanı sen oluştur ve kadroyu kur!'
+      }
+      actionTitle={hasActiveFilters ? 'Filtreleri Temizle' : 'Yeni İlan Aç'}
+      onAction={hasActiveFilters ? clearFilters : () => navigation.navigate('CreateMatch', {})}
+    />
+  );
+
+  const refreshControlElement = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      tintColor={COLORS.primary}
+      colors={[COLORS.primary]}
+    />
+  );
+
   return (
     <View style={styles.container}>
-      <FlatList
-        data={filteredMatches}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <MatchCard
-            match={item}
-            onPress={() => navigation.navigate('MatchDetail', { match: item })}
-          />
-        )}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={
-          isMatchesLoading ? (
-            <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
-          ) : (
-            <EmptyState
-              icon="search-outline"
-              title="Eşleşen İlan Bulunamadı"
-              message={
-                hasActiveFilters
-                  ? 'Seçtiğiniz ilçe veya mevki filtresine uygun açık halı saha maçı bulunmuyor. Filtreleri temizleyip tekrar deneyebilirsiniz.'
-                  : 'Henüz açık bir halı saha ilanı bulunmuyor. İlk ilanı sen oluştur ve kadroyu kur!'
-              }
-              actionTitle={hasActiveFilters ? 'Filtreleri Temizle' : 'Yeni İlan Aç'}
-              onAction={hasActiveFilters ? clearFilters : () => navigation.navigate('CreateMatch', {})}
+      {listMode === 'flat' ? (
+        <FlatList
+          data={filteredMatches}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <MatchCard
+              match={item}
+              onPress={() => navigation.navigate('MatchDetail', { match: item })}
             />
-          )
-        }
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={COLORS.primary}
-            colors={[COLORS.primary]}
-          />
-        }
-      />
+          )}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={renderHeader()}
+          ListEmptyComponent={emptyComponent}
+          refreshControl={refreshControlElement}
+        />
+      ) : (
+        <SectionList
+          sections={groupedSections}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <MatchCard
+              match={item}
+              onPress={() => navigation.navigate('MatchDetail', { match: item })}
+            />
+          )}
+          renderSectionHeader={({ section }) => (
+            <View style={styles.sectionHeaderRow}>
+              <Ionicons name="calendar-outline" size={15} color={COLORS.primary} />
+              <Text style={styles.sectionHeaderText}>{section.title}</Text>
+              <Text style={styles.sectionHeaderCount}>{section.data.length}</Text>
+            </View>
+          )}
+          stickySectionHeadersEnabled={false}
+          contentContainerStyle={styles.listContent}
+          ListHeaderComponent={renderHeader()}
+          ListEmptyComponent={emptyComponent}
+          refreshControl={refreshControlElement}
+        />
+      )}
     </View>
   );
 };
@@ -775,10 +878,16 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     marginBottom: SPACING.sm,
   },
+  listTitleWithCount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
   listSectionTitle: {
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.md,
     fontWeight: '800',
+    marginRight: 8,
   },
   listCountBadge: {
     backgroundColor: COLORS.surfaceLight,
@@ -788,6 +897,59 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.pill,
     fontSize: FONT_SIZES.xs,
     fontWeight: '700',
+  },
+  viewModeToggle: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.sm,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 2,
+  },
+  viewModeBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: BORDER_RADIUS.xs,
+  },
+  viewModeBtnActive: {
+    backgroundColor: COLORS.primary,
+  },
+  viewModeText: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  viewModeTextActive: {
+    color: COLORS.background,
+    fontWeight: '700',
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceLight,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 8,
+    borderRadius: BORDER_RADIUS.sm,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.sm,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+  sectionHeaderText: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZES.sm,
+    fontWeight: '700',
+    marginLeft: 6,
+    flex: 1,
+  },
+  sectionHeaderCount: {
+    color: COLORS.primary,
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
+    backgroundColor: COLORS.primaryAlpha,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: BORDER_RADIUS.pill,
   },
 });
 
