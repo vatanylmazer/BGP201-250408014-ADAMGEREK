@@ -13,7 +13,7 @@
 | **Üniversite** | Ostim Teknik Üniversitesi |
 | **Bölüm / Program** | Bilgisayar Programcılığı |
 | **Dersin Adı** | Mobil Programlama (BGP201) |
-| **Dönem** | 2026-2027 Güz / Bahar Dönemi |
+| **Dönem** | 2026-2027 Güz Dönemi |
 | **GitHub Depo Adı** | `BGP201-250408014-ADAMGEREK` |
 
 ---
