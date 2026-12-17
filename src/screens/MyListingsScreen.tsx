@@ -36,6 +36,7 @@ export const MyListingsScreen: React.FC<Props> = ({ navigation }) => {
   const { user } = useAuth();
   const [matches, setMatches] = useState<MatchListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'active' | 'cancelled'>('active');
 
   useEffect(() => {
@@ -45,14 +46,17 @@ export const MyListingsScreen: React.FC<Props> = ({ navigation }) => {
     }
 
     if (isFirebaseConfigured) {
+      setErrorMessage(null);
       const unsubscribe = subscribeToMyMatches(
         user.uid,
         (userMatches) => {
           setMatches(userMatches);
+          setErrorMessage(null);
           setIsLoading(false);
         },
         (error) => {
           console.warn('İlanlarım yükleme uyarısı:', error.message);
+          setErrorMessage(error.message);
           setIsLoading(false);
         }
       );
@@ -173,6 +177,12 @@ export const MyListingsScreen: React.FC<Props> = ({ navigation }) => {
       {/* Liste */}
       {isLoading ? (
         <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
+      ) : errorMessage ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="İlanlar Alınamadı"
+          message={errorMessage}
+        />
       ) : (
         <FlatList
           data={displayedMatches}

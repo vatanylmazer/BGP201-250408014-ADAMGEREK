@@ -7,7 +7,6 @@ import {
   collection,
   doc,
   addDoc,
-  getDocs,
   onSnapshot,
   updateDoc,
   deleteDoc,
@@ -16,12 +15,26 @@ import {
   where,
   QuerySnapshot,
   DocumentData,
-  Timestamp,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebase';
 import { MatchListing, MatchFormData, UserProfile } from '../types';
 
 const MATCHES_COLLECTION = 'matches';
+
+// Firestore hata kodlarını anlaşılır Türkçe mesajlara çevirir
+export const getFirestoreErrorMessage = (error: unknown): string => {
+  const err = error as { code?: string; message?: string };
+  switch (err?.code) {
+    case 'permission-denied':
+      return 'Bu işlem için yetkiniz yok veya Firestore güvenlik kuralları izin vermiyor.';
+    case 'unavailable':
+      return 'Firestore sunucusuna ulaşılamıyor. İnternet bağlantınızı kontrol edin.';
+    case 'not-found':
+      return 'Aranan maç ilanı veritabanında bulunamadı.';
+    default:
+      return err?.message || 'Veritabanı işlemi sırasında beklenmeyen bir hata oluştu.';
+  }
+};
 
 /**
  * Yeni Halı Saha Maç İlanı Oluşturur (addDoc)
@@ -217,4 +230,42 @@ export const deleteMatchListing = async (
 
   const matchDocRef = doc(db, MATCHES_COLLECTION, matchId);
   await deleteDoc(matchDocRef);
+};
+
+/**
+ * Tek bir maç ilanını Firestore üzerinden gerçek zamanlı dinler (doc + onSnapshot)
+ * İlan düzenlendiğinde veya iptal edildiğinde detay ekranının anlık güncellenmesini sağlar
+ */
+export const subscribeToMatchById = (
+  matchId: string,
+  onUpdate: (match: MatchListing | null) => void,
+  onError: (error: Error) => void
+): (() => void) => {
+  if (!isFirebaseConfigured || !db || matchId.startsWith('demo_')) {
+    return () => {};
+  }
+
+  try {
+    const matchDocRef = doc(db, MATCHES_COLLECTION, matchId);
+    const unsubscribe = onSnapshot(
+      matchDocRef,
+      (docSnap) => {
+        if (!docSnap.exists()) {
+          onUpdate(null);
+          return;
+        }
+        onUpdate({
+          id: docSnap.id,
+          ...(docSnap.data() as Omit<MatchListing, 'id'>),
+        });
+      },
+      (error) => {
+        onError(new Error(getFirestoreErrorMessage(error)));
+      }
+    );
+    return unsubscribe;
+  } catch (err: unknown) {
+    onError(new Error(getFirestoreErrorMessage(err)));
+    return () => {};
+  }
 };

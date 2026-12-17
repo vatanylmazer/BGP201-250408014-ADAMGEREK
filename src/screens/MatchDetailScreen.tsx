@@ -4,7 +4,7 @@
  * İlan sahibine özel düzenleme ve iptal etme onay mekanizmaları.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,11 @@ import { COLORS, SPACING, BORDER_RADIUS, FONT_SIZES, SHADOWS } from '../constant
 import { formatTurkishDateTime } from '../utils/validation';
 import { getPositionBadgeColors, getPositionIcon } from '../components/PositionFilter';
 import CustomButton from '../components/CustomButton';
-import { cancelMatchListing, deleteMatchListing } from '../services/matchService';
+import {
+  cancelMatchListing,
+  deleteMatchListing,
+  subscribeToMatchById,
+} from '../services/matchService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MatchDetail'>;
 
@@ -31,6 +35,22 @@ export const MatchDetailScreen: React.FC<Props> = ({ route, navigation }) => {
 
   const [currentMatch, setCurrentMatch] = useState(match);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // İlan düzenlendiğinde veya durumu değiştiğinde Firestore'dan canlı güncelle
+  useEffect(() => {
+    const unsubscribe = subscribeToMatchById(
+      match.id,
+      (updatedMatch) => {
+        if (updatedMatch) {
+          setCurrentMatch(updatedMatch);
+        }
+      },
+      (err) => {
+        console.warn('İlan detay dinleme uyarısı:', err.message);
+      }
+    );
+    return () => unsubscribe();
+  }, [match.id]);
 
   const isOwner = user?.uid === currentMatch.ownerId;
   const isCancelled = currentMatch.status === 'cancelled';
