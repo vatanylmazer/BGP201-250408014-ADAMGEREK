@@ -4,7 +4,7 @@
  * e-posta gösterme, yerel URI bilgilendirmesi ve oturum kapatma.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
   Image,
   TouchableOpacity,
   Alert,
+  Linking,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,28 +31,58 @@ export const ProfileScreen: React.FC = () => {
   const [teamPhoto, setTeamPhoto] = useState(user?.teamPhotoUri || '');
   const [isSaving, setIsSaving] = useState(false);
 
+  // Kullanıcı oturumu veya profili güncellendiğinde yerel form state'lerini senkronize et
+  useEffect(() => {
+    setUsername(user?.username || '');
+    setTeamName(user?.teamName || '');
+    setProfilePhoto(user?.profilePhotoUri || '');
+    setTeamPhoto(user?.teamPhotoUri || '');
+  }, [user]);
+
+  // Ortak galeri izni ve fotoğraf seçme yardımcısı (kalıcı izin reddi yönetimi dahil)
+  const pickImageFromLibrary = async (
+    aspect: [number, number],
+    targetLabel: string
+  ): Promise<string | null> => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (permission.status !== 'granted') {
+      if (!permission.canAskAgain) {
+        Alert.alert(
+          'Galeri İzni Kapalı',
+          `${targetLabel} seçebilmek için cihaz ayarlarından ADAMGEREK uygulamasına medya/galeri izni vermeniz gerekiyor.`,
+          [
+            { text: 'Vazgeç', style: 'cancel' },
+            { text: 'Ayarları Aç', onPress: () => Linking.openSettings() },
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Galeri İzni Gerekli',
+          `${targetLabel} seçebilmeniz için cihazınızın medya galerisine erişim iznine ihtiyaç duyar.`
+        );
+      }
+      return null;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect,
+      quality: 0.8,
+    });
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      return result.assets[0].uri;
+    }
+    return null;
+  };
+
   // Profil Fotoğrafı Seçimi (Expo Image Picker)
   const handlePickProfilePhoto = async () => {
     try {
-      // Galeri izni kontrolü ve isteme
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(
-          'Galeri İzni Gerekli',
-          'ADAMGEREK profil fotoğrafı seçebilmeniz için cihazınızın medya galerisine erişim iznine ihtiyaç duyar. Lütfen ayarlardan izin verin.'
-        );
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const selectedUri = result.assets[0].uri;
+      const selectedUri = await pickImageFromLibrary([1, 1], 'Profil fotoğrafı');
+      if (selectedUri) {
         setProfilePhoto(selectedUri);
         await updateProfile({ profilePhotoUri: selectedUri });
         Alert.alert('Başarılı', 'Profil fotoğrafınız güncellendi.');
@@ -65,24 +96,8 @@ export const ProfileScreen: React.FC = () => {
   // Takım Fotoğrafı Seçimi (Expo Image Picker)
   const handlePickTeamPhoto = async () => {
     try {
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert(
-          'Galeri İzni Gerekli',
-          'Takım fotoğrafı yüklemek için cihazınızın medya galerisine erişim izni gereklidir.'
-        );
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [16, 9],
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const selectedUri = result.assets[0].uri;
+      const selectedUri = await pickImageFromLibrary([16, 9], 'Takım fotoğrafı');
+      if (selectedUri) {
         setTeamPhoto(selectedUri);
         await updateProfile({ teamPhotoUri: selectedUri });
         Alert.alert('Başarılı', 'Takım fotoğrafınız güncellendi.');
