@@ -272,3 +272,6 @@ ADAMGEREK/
 ## 🤖 9. YAPAY ZEKÂ KULLANIM BEYANI
 
 Bu proje geliştirilirken yapay zekâ asistanından kod mimarisi, TypeScript tip tanımlamaları, Firestore kuralları optimizasyonu ve Nager.Date REST API entegrasyonu aşamalarında teknik danışman ve geliştirici yardımcısı olarak faydalanılmıştır. Tüm kodlar üniversite Mobil Programlama dersi kazanımlarına ve yönerge standartlarına uygun olarak titizlikle yapılandırılmış, test edilmiş ve belgelendirilmiştir.
+
+## Android APK İndirme
+- EAS Build APK: https://expo.dev/accounts/vatanylmazer/projects/bgp201-250408014-adamgerek/builds/ce53d7ff-2887-426c-9462-16e58b547a52
