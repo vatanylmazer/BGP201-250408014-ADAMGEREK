@@ -16,7 +16,11 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.vatanylmazer.bgp201250408014adamgerek"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -29,6 +33,11 @@
           "photosPermission": "ADAMGEREK profil ve takım fotoğrafı seçebilmeniz için galeri erişimine ihtiyaç duyar."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "75bf82b8-fe7c-46f4-83d5-9d0884a2e5eb"
+      }
+    }
   }
 }
