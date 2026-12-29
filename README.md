@@ -259,13 +259,12 @@ ADAMGEREK/
 
 | Ekran | Açıklama | Görsel |
 | :--- | :--- | :---: |
-| **Giriş Ekranı (LoginScreen)** | ADAMGEREK marka kimliği, form doğrulama, e-posta/şifre girişi ve şifremi unuttum | `docs/screenshots/01-giris-ekrani.png` |
-| **Kayıt Ekranı (RegisterScreen)** | Ad soyad, kullanıcı adı, e-posta ve şifre doğrulamalı kayıt formu | `docs/screenshots/02-kayit-ekrani.png` |
-| **Ana Ekran (HomeScreen)** | Canlı maç listesi, Nager.Date tatil kartı, ilçe ve mevki filtreleri, arama alanı | `docs/screenshots/03-ana-ekran.png` |
-| **İlan Detayı (MatchDetailScreen)**| Saha konumu, başlama saati, aranan mevki, kişi başı ücret, ilan sahibi bilgisi | `docs/screenshots/04-ilan-detay.png` |
-| **İlan Oluşturma (CreateMatchScreen)**| Hızlı gün/saat seçimi, tatil çakışması kontrol uyarısı, mevki ve ücret formu | `docs/screenshots/05-ilan-olustur.png` |
-| **İlanlarım (MyListingsScreen)** | Aktif ve iptal edilen ilanlar, düzenleme, iptal ve silme onay mekanizmaları | `docs/screenshots/06-ilanlarim.png` |
-| **Profil Ekranı (ProfileScreen)** | Expo Image Picker ile profil & takım fotoğrafı yükleme, takım adı düzenleme | `docs/screenshots/07-profil.png` |
+| **Giriş Ekranı (`LoginScreen`)** | ADAMGEREK marka kimliği, e-posta/şifre girişi, şifremi unuttum ve kayıt bağlantısı | ![Giriş Ekranı](docs/screenshots/Screenshot1.jpg) |
+| **Ana Ekran (`HomeScreen`)** | Türkçe Nager.Date resmi tatiller kartı, arama çubuğu, ilçe/mevki filtreleri ve `Liste \| Gruplu` görünümü | ![Ana Ekran](docs/screenshots/Screenshot2.jpg) |
+| **İlan Oluşturma (`CreateMatchScreen`)** | Saha ve konum alanları, ilçe seçimi, `DateTimePicker` takvim/saat seçici ve hızlı tarih butonları | ![İlan Oluşturma](docs/screenshots/Screenshot3.jpg) |
+| **İlan Detayı (`MatchDetailScreen`)** | Saha adı, konum, tarih/saat, aranan mevki, eksik oyuncu sayısı, ücret ve ilan sahibi bilgisi | ![İlan Detayı](docs/screenshots/Screenshot4.jpg) |
+| **İlanlarım (`MyListingsScreen`)** | Aktif ve iptal/geçmiş sekmeleri, yeni ilan butonu ve boş liste durumu (`EmptyState`) | ![İlanlarım](docs/screenshots/Screenshot5.jpg) |
+| **Profil Ekranı (`ProfileScreen`)** | `expo-image-picker` ile profil & takım fotoğrafı, takım adı ve hesap bilgileri düzenleme | ![Profil Ekranı](docs/screenshots/Screenshot6.jpg) |
 
 ---
 

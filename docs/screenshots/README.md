@@ -1,12 +1,10 @@
 # Ekran Görüntüleri Rehberi (Screenshots)
 
-Bu klasör, ADAMGEREK mobil uygulamasının ekran görüntülerini barındırır.
-Üniversite proje sunumu ve GitHub deposu için aşağıdaki 7 temel ekranın görüntüleri eklenmelidir:
+Bu klasör, ADAMGEREK mobil uygulamasının gerçek cihaz ekran görüntülerini barındırır:
 
-1. `01-giris-ekrani.png` : Giriş Ekranı (LoginScreen)
-2. `02-kayit-ekrani.png` : Kayıt Ekranı (RegisterScreen)
-3. `03-ana-ekran.png` : Ana Ekran, filtreler ve Nager.Date tatil kartı (HomeScreen)
-4. `04-ilan-detay.png` : İlan Detay Ekranı (MatchDetailScreen)
-5. `05-ilan-olustur.png` : İlan Oluşturma ve Tatil Uyarısı (CreateMatchScreen)
-6. `06-ilanlarim.png` : İlanlarım, Aktif/İptal sekmeleri (MyListingsScreen)
-7. `07-profil.png` : Futbolcu Profili, Takım fotoğrafı (ProfileScreen)
+1. `Screenshot1.jpg` : Giriş Ekranı (`LoginScreen`)
+2. `Screenshot2.jpg` : Ana Ekran, Türkçe resmi tatil kartı, arama ve filtreler (`HomeScreen`)
+3. `Screenshot3.jpg` : İlan Oluşturma, saha bilgileri ve tarih/saat seçici (`CreateMatchScreen`)
+4. `Screenshot4.jpg` : İlan Detayı (`MatchDetailScreen`)
+5. `Screenshot5.jpg` : İlanlarım, Aktif/İptal sekmeleri ve boş liste durumu (`MyListingsScreen`)
+6. `Screenshot6.jpg` : Futbolcu Profili, profil & takım fotoğrafı (`ProfileScreen`)
